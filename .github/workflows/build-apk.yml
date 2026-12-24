@@ -23,18 +23,78 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Create Vite + Capacitor starter if missing
+      - name: Scaffold Vite + React + Capacitor if missing
         run: |
           if [ ! -f package.json ]; then
-            npm create vite@latest . -- --template react
-            npm install
-            npm install lucide-react @capacitor/core @capacitor/cli @capacitor/android
+            npm init -y
+            npm install react react-dom lucide-react
+            npm install -D vite @vitejs/plugin-react
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+
+            mkdir -p src
+            cat << 'EOF' > index.html
+          <!doctype html>
+          <html lang="ar" dir="rtl">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+              <title>وصال - Wesal</title>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" src="/src/main.jsx"></script>
+            </body>
+          </html>
+          EOF
+
+            cat << 'EOF' > vite.config.js
+          import { defineConfig } from 'vite'
+          import react from '@vitejs/plugin-react'
+
+          export default defineConfig({
+            plugins: [react()],
+          })
+          EOF
+
+            cat << 'EOF' > src/main.jsx
+          import React from 'react'
+          import ReactDOM from 'react-dom/client'
+          import App from './App.jsx'
+
+          ReactDOM.createRoot(document.getElementById('root')).render(
+            <React.StrictMode>
+              <App />
+            </React.StrictMode>,
+          )
+          EOF
+
+            cat << 'EOF' > src/App.jsx
+          export default function App() {
+            return (
+              <div style={{ fontFamily: 'sans-serif', padding: 24, textAlign: 'center' }}>
+                <h1>وصال (Wesal)</h1>
+                <p>تم بناء نسخة Android بنجاح. ارفع WesalApp.jsx لتفعيل الواجهة الكاملة.</p>
+              </div>
+            )
+          }
+          EOF
+
             npx cap init "وصال" com.wesal.app --web-dir=dist
+          fi
+
+      - name: Install dependencies if package.json exists
+        run: |
+          if [ -f package.json ]; then
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
           fi
 
       - name: Build web app & Android project
         run: |
-          npm run build
+          npx vite build
           if [ ! -d android ]; then
             npx cap add android
           fi
